@@ -233,6 +233,16 @@ button.ghost {
   color: var(--ink-soft);
   font-size: 12px;
   pointer-events: none;
+  max-width: min(520px, calc(100% - 32px));
+}
+
+.marquee-rect {
+  position: absolute;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 75%, white);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 5;
 }
 
 .node-card {
@@ -258,6 +268,13 @@ button.ghost {
   border-color: var(--accent);
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent),
+    var(--shadow);
+}
+
+.node-card.is-selected.is-primary {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--accent-2) 22%, transparent),
     var(--shadow);
 }
 
@@ -352,6 +369,17 @@ button.ghost {
 
 .inspector h2 {
   font-size: 1.05rem;
+}
+
+.multi-select-banner {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, white);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.4;
 }
 
 .inspector h3 {

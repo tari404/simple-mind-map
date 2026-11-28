@@ -31,6 +31,22 @@ export function moveNode(doc: FlowDocument, nodeId: string, position: Position):
   return updateNode(doc, nodeId, { position })
 }
 
+/** Move many nodes in one document revision (for group drag / history). */
+export function moveNodes(
+  doc: FlowDocument,
+  positions: Record<string, Position>,
+): FlowDocument {
+  const ids = Object.keys(positions)
+  if (!ids.length) return doc
+  const next = cloneDoc(doc)
+  for (const id of ids) {
+    const node = next.nodes[id]
+    if (!node) continue
+    next.nodes[id] = { ...node, position: { ...positions[id] } }
+  }
+  return next
+}
+
 /**
  * Attach a new child under `parentId`.
  * For decision parents, `edgeLabel` becomes the branch label.

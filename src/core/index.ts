@@ -31,6 +31,7 @@ export {
   setFlowName,
   updateNode,
   moveNode,
+  moveNodes,
   addChild,
   addBranch,
   updateEdgeLabel,

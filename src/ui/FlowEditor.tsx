@@ -23,19 +23,31 @@ export function FlowEditor() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const f = flowRef.current
+      const key = e.key.toLowerCase()
+
+      if (key === 'escape' && !isEditableTarget(e.target)) {
+        f.selectOnly(null)
+        f.cancelConnect()
+        return
+      }
+
       const mod = e.metaKey || e.ctrlKey
       if (!mod) return
 
-      const key = e.key.toLowerCase()
-      const f = flowRef.current
-
       if (key === 's') {
         e.preventDefault()
-        f.save()
+        void f.save()
         return
       }
 
       if (isEditableTarget(e.target)) return
+
+      if (key === 'a') {
+        e.preventDefault()
+        f.setSelection(Object.keys(f.doc.nodes))
+        return
+      }
 
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault()

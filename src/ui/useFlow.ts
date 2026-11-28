@@ -11,6 +11,7 @@ import {
   importFlow,
   ImportError,
   moveNode,
+  moveNodes,
   removeNode,
   setFlowName,
   updateEdgeLabel,
@@ -100,13 +101,37 @@ export function useFlow() {
     future: [],
     ephemeralBase: null,
   })
-  const [selectedId, setSelectedId] = useState<string | null>(boot.selectedId)
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    boot.selectedId ? [boot.selectedId] : [],
+  )
   const [connectFrom, setConnectFrom] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saveFlash, setSaveFlash] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const doc = history.present
+  /** Primary selection for the inspector (last clicked / last in list). */
+  const selectedId = selectedIds[selectedIds.length - 1] ?? null
+
+  const selectOnly = useCallback((id: string | null) => {
+    setSelectedIds(id ? [id] : [])
+  }, [])
+
+  const setSelectedId = selectOnly
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) {
+        const next = prev.filter((x) => x !== id)
+        return next
+      }
+      return [...prev, id]
+    })
+  }, [])
+
+  const setSelection = useCallback((ids: string[]) => {
+    setSelectedIds(ids)
+  }, [])
 
   useEffect(() => {
     saveSessionDraft(doc, selectedId)
@@ -165,7 +190,11 @@ export function useFlow() {
   return {
     doc,
     selectedId,
+    selectedIds,
     setSelectedId,
+    selectOnly,
+    toggleSelect,
+    setSelection,
     connectFrom,
     setConnectFrom,
     error,
@@ -188,22 +217,38 @@ export function useFlow() {
     move: (nodeId: string, position: Position, record = false) =>
       apply((d) => moveNode(d, nodeId, position), record),
 
+    moveMany: (positions: Record<string, Position>, record = false) =>
+      apply((d) => moveNodes(d, positions), record),
+
     addChild: (parentId: string, childType: NodeType, edgeLabel?: string) => {
       const { doc: next, node } = addChild(doc, parentId, childType, { edgeLabel })
       commit(next)
-      setSelectedId(node.id)
+      selectOnly(node.id)
     },
 
     addBranch: (decisionId: string) => {
       const { doc: next, node } = addBranch(doc, decisionId)
       commit(next)
-      setSelectedId(node.id)
+      selectOnly(node.id)
     },
 
     removeSelected: (cascade = true) => {
-      if (!selectedId) return
-      apply((d) => removeNode(d, selectedId, { cascade }))
-      setSelectedId(doc.entryId)
+      if (!selectedIds.length) return
+      const toRemove = selectedIds.filter((id) => id !== doc.entryId)
+      if (!toRemove.length) return
+      apply((d) => {
+        let next = d
+        for (const id of toRemove) {
+          if (!next.nodes[id]) continue
+          try {
+            next = removeNode(next, id, { cascade })
+          } catch {
+            // skip undeletable
+          }
+        }
+        return next
+      })
+      selectOnly(doc.entryId)
     },
 
     setEdgeLabel: (edgeId: string, label: string) =>
@@ -230,14 +275,14 @@ export function useFlow() {
       clearSaveFileHandle()
       const next = createEmptyFlow()
       commit(next)
-      setSelectedId(next.entryId)
+      selectOnly(next.entryId)
     },
 
     loadDemo: () => {
       clearSaveFileHandle()
       const next = createDemoFlow()
       commit(next)
-      setSelectedId(next.entryId)
+      selectOnly(next.entryId)
     },
 
     exportJson: () => {
@@ -252,7 +297,7 @@ export function useFlow() {
         clearSaveFileHandle()
         const next = importFlow(await file.text())
         commit(next)
-        setSelectedId(next.entryId)
+        selectOnly(next.entryId)
       } catch (e) {
         setError(e instanceof ImportError ? e.message : '导入失败')
       }

@@ -12,15 +12,18 @@ interface Props {
 const CHILD_TYPES: NodeType[] = ['decision', 'info', 'output']
 
 export function Inspector({ flow }: Props) {
-  const { doc, selectedId, connectFrom } = flow
+  const { doc, selectedId, selectedIds, connectFrom } = flow
   const node = selectedId ? doc.nodes[selectedId] : null
   const edges = node ? outgoingEdges(doc, node.id) : []
+  const multiCount = selectedIds.length
 
   if (!node) {
     return (
       <aside className="inspector">
         <h2>属性</h2>
-        <p className="muted">选中一个节点以编辑内容、添加分支或连线。</p>
+        <p className="muted">
+          选中节点以编辑。可在画布空白处拖拽框选，或按住 Shift/⌘ 点选多个。
+        </p>
       </aside>
     )
   }
@@ -32,6 +35,11 @@ export function Inspector({ flow }: Props) {
   return (
     <aside className="inspector">
       <h2>属性</h2>
+      {multiCount > 1 ? (
+        <p className="multi-select-banner">
+          已选 {multiCount} 个节点 · 下方编辑的是主选中项 · 拖动可成组移动
+        </p>
+      ) : null}
 
       <label className="field">
         <span>类型</span>
@@ -130,13 +138,13 @@ export function Inspector({ flow }: Props) {
           >
             {connectFrom === node.id ? '取消连线' : '连到已有节点'}
           </button>
-          {!isEntry && (
+          {(multiCount > 1 || !isEntry) && (
             <button
               type="button"
               className="danger"
               onClick={() => flow.removeSelected(true)}
             >
-              删除（含子树）
+              {multiCount > 1 ? `删除选中（${multiCount}）` : '删除（含子树）'}
             </button>
           )}
         </div>
