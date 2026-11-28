@@ -175,6 +175,8 @@ button.ghost {
   position: relative;
   overflow: hidden;
   cursor: grab;
+  touch-action: none;
+  overscroll-behavior: none;
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px);
@@ -235,8 +237,11 @@ button.ghost {
 
 .node-card {
   position: absolute;
-  width: 220px;
-  min-height: 96px;
+  width: max-content;
+  min-width: 180px;
+  max-width: 340px;
+  min-height: 88px;
+  height: auto;
   padding: 12px 14px 14px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -316,18 +321,20 @@ button.ghost {
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.35;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .node-body {
   margin: 6px 0 0;
   font-size: 0.82rem;
   color: var(--ink-soft);
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  line-height: 1.45;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .inspector {
@@ -442,6 +449,10 @@ button.ghost {
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   font-size: 0.82rem;
   color: var(--ink-soft);
+}
+
+.status-hint {
+  opacity: 0.75;
 }
 
 .status-error {

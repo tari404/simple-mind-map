@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   addBranch,
   addChild,
@@ -20,6 +20,7 @@ import {
   type NodeType,
   type Position,
 } from '../core'
+import { loadSessionDraft, saveSessionDraft } from './persist'
 
 type HistoryState = {
   past: FlowDocument[]
@@ -34,7 +35,8 @@ type Action =
   | { type: 'undo' }
   | { type: 'redo' }
 
-const MAX_HISTORY = 50
+/** Keep undo stack short to limit memory. */
+const MAX_HISTORY = 12
 
 function historyReducer(state: HistoryState, action: Action): HistoryState {
   switch (action.type) {
@@ -59,7 +61,7 @@ function historyReducer(state: HistoryState, action: Action): HistoryState {
       return {
         past: state.past.slice(0, -1),
         present: previous,
-        future: [state.present, ...state.future],
+        future: [state.present, ...state.future].slice(0, MAX_HISTORY),
         ephemeralBase: null,
       }
     }
@@ -67,7 +69,7 @@ function historyReducer(state: HistoryState, action: Action): HistoryState {
       if (!state.future.length) return state
       const next = state.future[0]
       return {
-        past: [...state.past, state.present],
+        past: [...state.past, state.present].slice(-MAX_HISTORY),
         present: next,
         future: state.future.slice(1),
         ephemeralBase: null,
@@ -78,19 +80,38 @@ function historyReducer(state: HistoryState, action: Action): HistoryState {
   }
 }
 
-export function useFlow(initial: FlowDocument = createDemoFlow()) {
+function getInitialDoc(): { doc: FlowDocument; selectedId: string | null } {
+  const draft = loadSessionDraft()
+  if (draft) return { doc: draft.doc, selectedId: draft.selectedId }
+  const doc = createDemoFlow()
+  return { doc, selectedId: doc.entryId }
+}
+
+export function useFlow() {
+  const boot = useRef(getInitialDoc()).current
   const [history, dispatch] = useReducer(historyReducer, {
     past: [],
-    present: initial,
+    present: boot.doc,
     future: [],
     ephemeralBase: null,
   })
-  const [selectedId, setSelectedId] = useState<string | null>(initial.entryId)
+  const [selectedId, setSelectedId] = useState<string | null>(boot.selectedId)
   const [connectFrom, setConnectFrom] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saveFlash, setSaveFlash] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const doc = history.present
+
+  useEffect(() => {
+    saveSessionDraft(doc, selectedId)
+  }, [doc, selectedId])
+
+  useEffect(() => {
+    if (!saveFlash) return
+    const t = window.setTimeout(() => setSaveFlash(null), 1600)
+    return () => window.clearTimeout(t)
+  }, [saveFlash])
 
   const commit = useCallback((next: FlowDocument, record = true) => {
     dispatch({ type: 'replace', doc: next, record })
@@ -108,6 +129,12 @@ export function useFlow(initial: FlowDocument = createDemoFlow()) {
     [commit, doc],
   )
 
+  const save = useCallback(() => {
+    saveSessionDraft(doc, selectedId)
+    downloadFlow(doc)
+    setSaveFlash('已保存并导出')
+  }, [doc, selectedId])
+
   return {
     doc,
     selectedId,
@@ -116,11 +143,13 @@ export function useFlow(initial: FlowDocument = createDemoFlow()) {
     setConnectFrom,
     error,
     setError,
+    saveFlash,
     fileInputRef,
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     undo: () => dispatch({ type: 'undo' }),
     redo: () => dispatch({ type: 'redo' }),
+    save,
 
     rename: (name: string) => apply((d) => setFlowName(d, name)),
 
@@ -180,7 +209,10 @@ export function useFlow(initial: FlowDocument = createDemoFlow()) {
       setSelectedId(next.entryId)
     },
 
-    exportJson: () => downloadFlow(doc),
+    exportJson: () => {
+      downloadFlow(doc)
+      setSaveFlash('已导出')
+    },
 
     triggerImport: () => fileInputRef.current?.click(),
 

@@ -1,12 +1,12 @@
 import {
-  useCallback,
+  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
 } from 'react'
 import { listNodes } from '../core'
-import { Edges } from './Edges'
+import { Edges, type NodeSizeMap } from './Edges'
 import { NodeCard } from './NodeCard'
 import type { FlowController } from './useFlow'
 
@@ -17,8 +17,10 @@ interface Props {
 export function Canvas({ flow }: Props) {
   const { doc, selectedId, connectFrom } = flow
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const worldRef = useRef<HTMLDivElement>(null)
   const [pan, setPan] = useState({ x: 40, y: 40 })
   const [scale, setScale] = useState(1)
+  const [sizes, setSizes] = useState<NodeSizeMap>({})
   const dragRef = useRef<{
     kind: 'node' | 'pan'
     id?: string
@@ -30,14 +32,53 @@ export function Canvas({ flow }: Props) {
     lastY: number
     moved: boolean
   } | null>(null)
+  const panRef = useRef(pan)
+  const scaleRef = useRef(scale)
+  panRef.current = pan
+  scaleRef.current = scale
 
-  const onWheel = useCallback((e: ReactWheelEvent) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault()
-      setScale((s) => Math.min(1.8, Math.max(0.45, s - e.deltaY * 0.0015)))
-    } else {
-      setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }))
+  useLayoutEffect(() => {
+    const world = worldRef.current
+    if (!world) return
+
+    const measure = () => {
+      const next: NodeSizeMap = {}
+      world.querySelectorAll<HTMLElement>('[data-node-id]').forEach((el) => {
+        const id = el.dataset.nodeId
+        if (!id) return
+        next[id] = { w: el.offsetWidth, h: el.offsetHeight }
+      })
+      setSizes(next)
     }
+
+    measure()
+    const ro = new ResizeObserver(() => measure())
+    world.querySelectorAll('[data-node-id]').forEach((el) => ro.observe(el))
+    return () => ro.disconnect()
+  }, [doc])
+
+  // Non-passive wheel so preventDefault actually stops browser zoom/scroll.
+  useEffect(() => {
+    const el = surfaceRef.current
+    if (!el) return
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+
+      if (e.ctrlKey || e.metaKey) {
+        const factor = Math.exp(-e.deltaY * 0.0015)
+        setScale((s) => Math.min(1.8, Math.max(0.45, s * factor)))
+      } else {
+        setPan((p) => ({
+          x: p.x - e.deltaX,
+          y: p.y - e.deltaY,
+        }))
+      }
+    }
+
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
   }, [])
 
   const onNodePointerDown = (nodeId: string, e: ReactPointerEvent) => {
@@ -67,10 +108,10 @@ export function Canvas({ flow }: Props) {
       kind: 'pan',
       startX: e.clientX,
       startY: e.clientY,
-      originX: pan.x,
-      originY: pan.y,
-      lastX: pan.x,
-      lastY: pan.y,
+      originX: panRef.current.x,
+      originY: panRef.current.y,
+      lastX: panRef.current.x,
+      lastY: panRef.current.y,
       moved: false,
     }
     flow.setSelectedId(null)
@@ -80,12 +121,15 @@ export function Canvas({ flow }: Props) {
   const onPointerMove = (e: ReactPointerEvent) => {
     const drag = dragRef.current
     if (!drag) return
-    const dx = (e.clientX - drag.startX) / scale
-    const dy = (e.clientY - drag.startY) / scale
+    const dx = (e.clientX - drag.startX) / scaleRef.current
+    const dy = (e.clientY - drag.startY) / scaleRef.current
     if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true
 
     if (drag.kind === 'pan') {
-      setPan({ x: drag.originX + (e.clientX - drag.startX), y: drag.originY + (e.clientY - drag.startY) })
+      setPan({
+        x: drag.originX + (e.clientX - drag.startX),
+        y: drag.originY + (e.clientY - drag.startY),
+      })
     } else if (drag.id) {
       drag.lastX = drag.originX + dx
       drag.lastY = drag.originY + dy
@@ -105,7 +149,6 @@ export function Canvas({ flow }: Props) {
     <div
       className="canvas-shell"
       ref={surfaceRef}
-      onWheel={onWheel}
       onPointerDown={onSurfacePointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -113,9 +156,10 @@ export function Canvas({ flow }: Props) {
     >
       <div
         className="canvas-world"
+        ref={worldRef}
         style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}
       >
-        <Edges doc={doc} />
+        <Edges doc={doc} sizes={sizes} />
         {listNodes(doc).map((node) => (
           <NodeCard
             key={node.id}
@@ -130,7 +174,7 @@ export function Canvas({ flow }: Props) {
         ))}
       </div>
       <div className="canvas-hint">
-        拖拽节点移动 · 空白处拖拽平移 · ⌘/Ctrl+滚轮缩放
+        拖拽节点移动 · 空白处拖拽/双指滚动平移 · ⌘/Ctrl+滚轮缩放
         {connectFrom ? ' · 点击目标节点完成连线，或点空白取消' : ''}
       </div>
     </div>
