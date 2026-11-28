@@ -20,6 +20,11 @@ import {
   type NodeType,
   type Position,
 } from '../core'
+import {
+  clearSaveFileHandle,
+  saveFlowToDisk,
+  supportsOverwriteSave,
+} from './fileSave'
 import { loadSessionDraft, saveSessionDraft } from './persist'
 
 type HistoryState = {
@@ -129,10 +134,32 @@ export function useFlow() {
     [commit, doc],
   )
 
-  const save = useCallback(() => {
+  const save = useCallback(async () => {
     saveSessionDraft(doc, selectedId)
-    downloadFlow(doc)
-    setSaveFlash('已保存并导出')
+    const result = await saveFlowToDisk(doc)
+    if (result.mode === 'cancelled') return
+    if (result.mode === 'overwrite') {
+      setSaveFlash(`已覆盖保存：${result.name}`)
+    } else if (result.mode === 'file') {
+      setSaveFlash(`已保存到：${result.name}`)
+    } else {
+      setSaveFlash(
+        supportsOverwriteSave()
+          ? '已改为下载保存'
+          : '已下载（当前浏览器不支持覆盖写入）',
+      )
+    }
+  }, [doc, selectedId])
+
+  const saveAs = useCallback(async () => {
+    saveSessionDraft(doc, selectedId)
+    const result = await saveFlowToDisk(doc, { forcePicker: true })
+    if (result.mode === 'cancelled') return
+    if (result.mode === 'file' || result.mode === 'overwrite') {
+      setSaveFlash(`已另存为：${result.name}`)
+    } else {
+      setSaveFlash('已下载导出')
+    }
   }, [doc, selectedId])
 
   return {
@@ -145,11 +172,13 @@ export function useFlow() {
     setError,
     saveFlash,
     fileInputRef,
+    canOverwriteSave: supportsOverwriteSave(),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     undo: () => dispatch({ type: 'undo' }),
     redo: () => dispatch({ type: 'redo' }),
     save,
+    saveAs,
 
     rename: (name: string) => apply((d) => setFlowName(d, name)),
 
@@ -198,12 +227,14 @@ export function useFlow() {
     layout: () => apply((d) => autoLayout(d)),
 
     newEmpty: () => {
+      clearSaveFileHandle()
       const next = createEmptyFlow()
       commit(next)
       setSelectedId(next.entryId)
     },
 
     loadDemo: () => {
+      clearSaveFileHandle()
       const next = createDemoFlow()
       commit(next)
       setSelectedId(next.entryId)
@@ -211,13 +242,14 @@ export function useFlow() {
 
     exportJson: () => {
       downloadFlow(doc)
-      setSaveFlash('已导出')
+      setSaveFlash('已下载导出')
     },
 
     triggerImport: () => fileInputRef.current?.click(),
 
     handleImportFile: async (file: File) => {
       try {
+        clearSaveFileHandle()
         const next = importFlow(await file.text())
         commit(next)
         setSelectedId(next.entryId)

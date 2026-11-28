@@ -1,7 +1,8 @@
 import { listNodes, outgoingEdges, type FlowDocument } from '../core'
 
 const DEFAULT_W = 220
-const DEFAULT_H = 96
+/** Anchor near the title row (type badge + title), not vertical center. */
+const ANCHOR_Y = 40
 
 export type NodeSizeMap = Record<string, { w: number; h: number }>
 
@@ -15,8 +16,8 @@ function pathBetween(x1: number, y1: number, x2: number, y2: number): string {
   return `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`
 }
 
-function sizeOf(sizes: NodeSizeMap | undefined, id: string) {
-  return sizes?.[id] ?? { w: DEFAULT_W, h: DEFAULT_H }
+function widthOf(sizes: NodeSizeMap | undefined, id: string) {
+  return sizes?.[id]?.w ?? DEFAULT_W
 }
 
 export function Edges({ doc, sizes }: Props) {
@@ -41,12 +42,10 @@ export function Edges({ doc, sizes }: Props) {
         outgoingEdges(doc, source.id).map((edge) => {
           const target = doc.nodes[edge.target]
           if (!target) return null
-          const srcSize = sizeOf(sizes, source.id)
-          const tgtSize = sizeOf(sizes, target.id)
-          const x1 = source.position.x + srcSize.w
-          const y1 = source.position.y + srcSize.h / 2
+          const x1 = source.position.x + widthOf(sizes, source.id)
+          const y1 = source.position.y + ANCHOR_Y
           const x2 = target.position.x
-          const y2 = target.position.y + tgtSize.h / 2
+          const y2 = target.position.y + ANCHOR_Y
           const mx = (x1 + x2) / 2
           const my = (y1 + y2) / 2
 

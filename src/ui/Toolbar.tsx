@@ -35,13 +35,25 @@ export function Toolbar({ flow }: Props) {
         <button
           type="button"
           className="primary"
-          onClick={flow.save}
-          title="保存并导出 (⌘/Ctrl+S)"
+          onClick={() => void flow.save()}
+          title={
+            flow.canOverwriteSave
+              ? '保存到本地文件；选定后可覆盖写入 (⌘/Ctrl+S)'
+              : '下载保存；当前浏览器无法覆盖同名文件 (⌘/Ctrl+S)'
+          }
         >
           保存
         </button>
-        <button type="button" onClick={flow.exportJson} title="仅导出 JSON">
-          导出
+        <button
+          type="button"
+          onClick={() => void flow.saveAs()}
+          title={
+            flow.canOverwriteSave
+              ? '另选路径保存（可覆盖已有文件）'
+              : '下载导出 JSON'
+          }
+        >
+          {flow.canOverwriteSave ? '另存为' : '导出'}
         </button>
         <input
           ref={flow.fileInputRef}

@@ -1,5 +1,11 @@
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { NODE_TYPE_META, type FlowNode } from '../core'
+
+const BASE_WIDTH = 220
+const MAX_WIDTH = 340
+/** Only widen after content grows past this many characters. */
+const WIDTH_EXPAND_AFTER = 72
+const WIDTH_PER_EXTRA_CHARS = 18
 
 interface Props {
   node: FlowNode
@@ -9,6 +15,13 @@ interface Props {
   onSelect: () => void
   onPointerDown: (e: ReactPointerEvent) => void
   onCompleteConnect: () => void
+}
+
+function cardWidthFor(node: FlowNode): number {
+  const chars = node.title.length + node.body.length
+  if (chars <= WIDTH_EXPAND_AFTER) return BASE_WIDTH
+  const extra = Math.ceil((chars - WIDTH_EXPAND_AFTER) / WIDTH_PER_EXTRA_CHARS) * 16
+  return Math.min(MAX_WIDTH, BASE_WIDTH + extra)
 }
 
 export function NodeCard({
@@ -21,6 +34,10 @@ export function NodeCard({
   onCompleteConnect,
 }: Props) {
   const meta = NODE_TYPE_META[node.type]
+  const style: CSSProperties = {
+    transform: `translate(${node.position.x}px, ${node.position.y}px)`,
+    width: cardWidthFor(node),
+  }
 
   return (
     <article
@@ -33,7 +50,7 @@ export function NodeCard({
       ]
         .filter(Boolean)
         .join(' ')}
-      style={{ transform: `translate(${node.position.x}px, ${node.position.y}px)` }}
+      style={style}
       onPointerDown={onPointerDown}
       onClick={(e) => {
         e.stopPropagation()

@@ -167,7 +167,7 @@ button.ghost {
 
 .flow-main {
   display: grid;
-  grid-template-columns: 1fr 300px;
+  grid-template-columns: 1fr 360px;
   min-height: 0;
 }
 
@@ -237,9 +237,7 @@ button.ghost {
 
 .node-card {
   position: absolute;
-  width: max-content;
-  min-width: 180px;
-  max-width: 340px;
+  width: 220px;
   min-height: 88px;
   height: auto;
   padding: 12px 14px 14px;
@@ -341,35 +339,40 @@ button.ghost {
   border-left: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(8px);
-  padding: 16px;
+  padding: 14px 16px;
   overflow: auto;
+  font-size: 0.84rem;
 }
 
 .inspector h2,
 .inspector h3 {
   font-family: var(--font-display);
-  margin: 0 0 12px;
+  margin: 0 0 10px;
+}
+
+.inspector h2 {
+  font-size: 1.05rem;
 }
 
 .inspector h3 {
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   margin-top: 4px;
 }
 
 .muted {
   color: var(--ink-soft);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 5px;
+  margin-bottom: 10px;
 }
 
 .field span {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   color: var(--ink-soft);
   letter-spacing: 0.03em;
 }
@@ -379,9 +382,10 @@ button.ghost {
 .field select,
 .edge-label-input {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-radius: 8px;
+  padding: 6px 9px;
   background: #fff;
+  font-size: 0.84rem;
 }
 
 .field input:focus,
@@ -393,9 +397,9 @@ button.ghost {
 }
 
 .meta-line {
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   color: var(--ink-soft);
-  margin: 0 0 16px;
+  margin: 0 0 12px;
 }
 
 .inspector-section {
@@ -436,7 +440,8 @@ button.ghost {
 }
 
 .action-grid button {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
+  padding: 6px 10px;
 }
 
 .status-bar {

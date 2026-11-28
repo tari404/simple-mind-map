@@ -64,7 +64,10 @@ export function FlowEditor() {
         <span>
           {Object.keys(flow.doc.nodes).length} 节点 · {flow.doc.edges.length} 边
         </span>
-        <span className="status-hint">⌘/Ctrl+S 保存 · ⌘/Ctrl+Z 撤销 · ⌘/Ctrl+⇧Z 重做</span>
+        <span className="status-hint">
+          ⌘/Ctrl+S {flow.canOverwriteSave ? '覆盖保存' : '下载保存'} · ⌘/Ctrl+Z 撤销 · ⌘/Ctrl+⇧Z
+          重做
+        </span>
         {flow.saveFlash ? <span className="status-ok">{flow.saveFlash}</span> : null}
         {flow.error ? <span className="status-error">{flow.error}</span> : null}
         {errors.length > 0 ? (
