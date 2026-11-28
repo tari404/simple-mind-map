@@ -1,0 +1,6 @@
+/* Global reset lives here; editor theme is in ui/flow-editor.css */
+html,
+body,
+#root {
+  height: 100%;
+}
